@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'quotes.dart';
 
 const MethodChannel _channel = MethodChannel('focusnest/blocker');
 
@@ -418,13 +419,7 @@ class _FocusScreenState extends State<FocusScreen> {
 }
 
 // ---------------- FUN PARTS ----------------
-const funLines = [
-  'Nice try! The reel can wait 😄',
-  'Nesty saw that. Back to your books!',
-  'Future you says thank you 🙌',
-  'One more page, then you are a legend',
-  'Your phone is testing you. You can win!',
-];
+
 
 class Loop extends StatefulWidget {
   final Widget Function(double t) builder;
