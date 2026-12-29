@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'quotes.dart';
+import 'records.dart';
 
 const MethodChannel _channel = MethodChannel('focusnest/blocker');
 
@@ -165,6 +166,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Text('Start Focus', style: TextStyle(fontSize: 18)),
                 ),
               ),
+              TextButton(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const RecordsScreen())),
+                child: const Text('My study records'),
+              ),
             ],
           ),
         ),
@@ -277,7 +283,9 @@ class _FocusScreenState extends State<FocusScreen> {
       final remaining = endTime.difference(DateTime.now()).inSeconds;
       if (remaining <= 0) {
         t.cancel();
+        exitTimer?.cancel();
         Blocker.stop();
+        saveSession(total);
         setState(() => left = 0);
       } else {
         setState(() => left = remaining);
@@ -311,6 +319,7 @@ class _FocusScreenState extends State<FocusScreen> {
     exitTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (exitLeft! <= 1) {
         t.cancel();
+        saveSession(total - left);
         Navigator.pop(context);
       } else {
         setState(() => exitLeft = exitLeft! - 1);
