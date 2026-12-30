@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'quotes.dart';
+import 'records.dart';
 
 const MethodChannel _channel = MethodChannel('focusnest/blocker');
 
@@ -165,6 +166,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: const Text('Start Focus', style: TextStyle(fontSize: 18)),
                 ),
               ),
+              TextButton(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const RecordsScreen())),
+                child: const Text('My study records'),
+              ),
             ],
           ),
         ),
@@ -247,8 +253,9 @@ class FocusScreen extends StatefulWidget {
 }
 
 class _FocusScreenState extends State<FocusScreen> {
-  late final DateTime endTime;
-  late final int total;
+  late DateTime endTime;
+  late int total;
+  String note = '';
   int left = 0;
   Timer? timer;
   Timer? exitTimer;
@@ -272,17 +279,38 @@ class _FocusScreenState extends State<FocusScreen> {
         });
       }
     });
+    startTimer();
+  }
+
+  void startTimer() {
+    timer?.cancel();
     Blocker.start(widget.allowed);
     timer = Timer.periodic(const Duration(seconds: 1), (t) {
       final remaining = endTime.difference(DateTime.now()).inSeconds;
       if (remaining <= 0) {
         t.cancel();
+        exitTimer?.cancel();
         Blocker.stop();
-        setState(() => left = 0);
+        saveSession(total);
+        setState(() {
+          left = 0;
+          exitLeft = null;
+          note = finishNotes[Random().nextInt(finishNotes.length)];
+        });
       } else {
         setState(() => left = remaining);
       }
     });
+  }
+
+  void addTime(int mins) {
+    setState(() {
+      total = mins * 60;
+      left = total;
+      caught = false;
+      endTime = DateTime.now().add(Duration(seconds: total));
+    });
+    startTimer();
   }
 
   @override
@@ -311,6 +339,7 @@ class _FocusScreenState extends State<FocusScreen> {
     exitTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (exitLeft! <= 1) {
         t.cancel();
+        saveSession(total - left);
         Navigator.pop(context);
       } else {
         setState(() => exitLeft = exitLeft! - 1);
@@ -396,10 +425,22 @@ class _FocusScreenState extends State<FocusScreen> {
                 if (finished) const DancingBird(size: 140) else studyApps(),
                 const SizedBox(height: 30),
                 if (finished)
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Back to Home'),
-                  )
+                  Column(children: [
+                    Text(note,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 20)),
+                    const SizedBox(height: 16),
+                    Wrap(spacing: 10, children: [
+                      for (final m in [5, 10, 15])
+                        OutlinedButton(
+                            onPressed: () => addTime(m), child: Text('+$m min')),
+                    ]),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Back to Home'),
+                    ),
+                  ])
                 else
                   TextButton(
                     onPressed: tapExit,
