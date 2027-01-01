@@ -42,3 +42,8 @@ const finishNotes = [
   'Promise kept. That is how toppers are made!',
   'Great session! Want a few more minutes?',
 ];
+final _bag = <String>[];
+String nextLine() {
+  if (_bag.isEmpty) _bag.addAll([...funLines]..shuffle());
+  return _bag.removeLast();
+}

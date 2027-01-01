@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
@@ -6,8 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'quotes.dart';
 import 'records.dart';
+import 'update.dart';
 
-const MethodChannel _channel = MethodChannel('focusnest/blocker');
+const MethodChannel _channel = DemoChannel();
 
 class AppItem {
   final String name;
@@ -73,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     loadAllowed();
+    checkForUpdate(context);
   }
 
   Future<void> loadAllowed() async {
@@ -262,6 +265,7 @@ class _FocusScreenState extends State<FocusScreen> {
   int? exitLeft;
   bool caught = false;
   String line = '';
+  DateTime shownAt = DateTime(2000);
   late final List<Future<Uint8List?>> icons;
 
   @override
@@ -272,10 +276,11 @@ class _FocusScreenState extends State<FocusScreen> {
     endTime = DateTime.now().add(Duration(seconds: total));
     icons = widget.allowed.map(Blocker.icon).toList();
     _channel.setMethodCallHandler((call) async {
-      if (call.method == 'caught' && mounted && !caught && left > 0) {
+      if (call.method == 'caught' && mounted && left > 0 && DateTime.now().difference(shownAt).inSeconds >= 3) {
         setState(() {
           caught = true;
-          line = funLines[Random().nextInt(funLines.length)];
+          line = nextLine();
+          shownAt = DateTime.now();
         });
       }
     });
@@ -619,4 +624,20 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
         ),
       );
+}
+// In the browser demo there is no Android, so return sample answers
+class DemoChannel extends MethodChannel {
+  const DemoChannel() : super('focusnest/blocker');
+  @override
+  Future<T?> invokeMethod<T>(String method, [dynamic arguments]) async {
+    if (!kIsWeb) return super.invokeMethod<T>(method, arguments);
+    if (method == 'hasUsageAccess' || method == 'hasOverlay') return true as T;
+    if (method == 'getApps') {
+      return <dynamic>[
+        {'name': 'Notes', 'package': 'demo.notes'},
+        {'name': 'Dictionary', 'package': 'demo.dictionary'},
+      ] as T;
+    }
+    return null;
+  }
 }
